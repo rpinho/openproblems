@@ -31,6 +31,13 @@ const checks = [
   ['explore', async () => (await get('explore?node=f27')).j.rows.length === 50],
   ['queue', async () => (await get('queue')).j.rows.length > 10],
   ['grants', async () => (await get('grants')).j.totals.awards > 1e7],
+  ['grants · supplemental award pages do not overlap', async () => {
+    const path = 'extra?kind=award&q=Dutch+Research+Council+NWO';
+    const [first, second] = await Promise.all([get(path), get(path + '&offset=50')]);
+    if (!first.j.rows || !second.j.rows) return first.status === 404 && second.status === 404;
+    const urls = new Set(first.j.rows.map((r) => r.url));
+    return second.j.rows.every((r) => !urls.has(r.url));
+  }],
   ['funder', async () => (await get('funder/4320332161')).j.portfolio.length > 5],
   ['the two sections that were removed are gone', async () => (await get('schemes')).status === 404 && (await get('self?q=history')).status === 404],
   ['work board', async () => Array.isArray((await get('cases')).j.rows)],

@@ -107,7 +107,7 @@ const MEM = {
   conf_paper: `select * from read_parquet('${V1}/d/conf_paper/*')`,
   calls: `select *, lower(title) norm from '${V1}/calls.parquet'`,
   call_kw: `select * from read_parquet('${V2}/call_kw/*')`,
-  extra: `select *, lower(coalesce(title, '') || ' ' || coalesce(people, '') || ' ' || coalesce(funder, '')) norm from '${V1}/extra.parquet'`,
+  extra: `select *, lower(coalesce(title, '') || ' ' || coalesce(people, '') || ' ' || coalesce(funder, '')) norm from read_parquet('${V1}/extra.parquet', file_row_number = true)`,
   queue: `select * from read_parquet('${V2}/queue/*')`,
   top_funded: `select * from read_parquet('${V2}/top_funded/*')`,
   meta: `select * from '${V1}/meta.parquet'`,
@@ -734,7 +734,7 @@ async function apiGet(req, res, p, sp, user, ip) {
   if (p[0] === 'extra' && need('extra')) {
     const toks = tokens(sp.get('q')), where = ['kind = ?', ...toks.map(() => 'contains(norm, ?)')], args = [sp.get('kind') === 'award' ? 'award' : 'proposal', ...toks];
     return ok({ total: (await one(`select count(*) n from extra where ${where.join(' and ')}`, args)).n,
-      rows: await all(`select kind, source, country, title, summary, people, org, funder, scheme, amount, currency, starts, ends, url from extra where ${where.join(' and ')} order by starts desc nulls last limit ? offset ?`, [...args, PAGE, off]) });
+      rows: await all(`select kind, source, country, title, summary, people, org, funder, scheme, amount, currency, starts, ends, url from extra where ${where.join(' and ')} order by starts desc nulls last, file_row_number limit ? offset ?`, [...args, PAGE, off]) });
   }
   if (p[0] === 'funders' && need('funder')) {
     const toks = tokens(sp.get('q')), w = toks.length ? 'where ' + toks.map(() => 'contains(lower(name), ?)').join(' and ') : '';
